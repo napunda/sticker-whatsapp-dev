@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.gitignore
+*.log
+.wwebjs_auth
+.wwebjs_cache
+whatsapp-session
+.env
+.DS_Store
+README.md
+.vscode
+.idea
+

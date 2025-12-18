@@ -9,7 +9,8 @@
     "start": "node dist/index.js",
     "start:prod": "NODE_ENV=production node dist/index.js",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "postinstall": "node -e \"require('puppeteer').executablePath()\" || echo 'Puppeteer dependencies will be installed by platform'"
   },
   "keywords": [
     "whatsapp",
