@@ -1,0 +1,49 @@
+services:
+  # Serviço de Desenvolvimento (com hot-reload)
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODE: dev
+    container_name: sticker-whatsapp-dev
+    volumes:
+      # Montar código fonte para hot-reload
+      - ./src:/app/src
+      - ./package.json:/app/package.json
+      - ./tsconfig.json:/app/tsconfig.json
+      # Persistir sessão do WhatsApp
+      - whatsapp-session-data:/app/whatsapp-session
+    command: npm run dev
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=development
+    networks:
+      - sticker-network
+
+  # Serviço de Produção
+  prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODE: prod
+    container_name: sticker-whatsapp-prod
+    volumes:
+      # Persistir sessão do WhatsApp
+      - whatsapp-session-data:/app/whatsapp-session
+    command: npm run start:prod
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    networks:
+      - sticker-network
+
+volumes:
+  whatsapp-session-data:
+    driver: local
+
+networks:
+  sticker-network:
+    driver: bridge
+

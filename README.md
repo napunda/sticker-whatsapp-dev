@@ -4,13 +4,15 @@ Bot WhatsApp desenvolvido com TypeScript usando a biblioteca [whatsapp-web.js](h
 
 ## 🚀 Como usar
 
-### 1. Instalar dependências
+### Opção 1: Executar Localmente (sem Docker)
+
+#### 1. Instalar dependências
 
 ```bash
 npm install
 ```
 
-### 2. Executar o bot
+#### 2. Executar o bot
 
 **Modo desenvolvimento (com hot-reload):**
 ```bash
@@ -23,7 +25,117 @@ npm run build
 npm start
 ```
 
-### 3. Conectar ao WhatsApp
+### Opção 2: Executar com Docker 🐳
+
+O projeto está configurado para rodar completamente no Docker, com suporte para modo desenvolvimento (hot-reload) e produção.
+
+#### Pré-requisitos
+
+- Docker instalado ([Download Docker](https://www.docker.com/get-started))
+- Docker Compose instalado (geralmente vem com Docker Desktop)
+
+#### Modo Desenvolvimento (com hot-reload)
+
+Para desenvolvimento com hot-reload automático:
+
+```bash
+# Construir e iniciar o container em modo dev
+docker-compose up dev
+
+# Ou em background
+docker-compose up -d dev
+
+# Ver logs
+docker-compose logs -f dev
+
+# Parar o container
+docker-compose stop dev
+```
+
+**Características do modo dev:**
+- ✅ Hot-reload automático (alterações no código são refletidas automaticamente)
+- ✅ Código fonte montado como volume (não precisa reconstruir a imagem)
+- ✅ Sessão do WhatsApp persistida em volume Docker
+
+#### Modo Produção
+
+Para executar em modo produção:
+
+```bash
+# Construir e iniciar o container em modo prod
+docker-compose up prod
+
+# Ou em background
+docker-compose up -d prod
+
+# Ver logs
+docker-compose logs -f prod
+
+# Parar o container
+docker-compose stop prod
+```
+
+**Características do modo prod:**
+- ✅ Código compilado (TypeScript → JavaScript)
+- ✅ Otimizado para performance
+- ✅ Sessão do WhatsApp persistida em volume Docker
+
+#### Comandos Úteis do Docker
+
+```bash
+# Reconstruir as imagens (após mudanças no Dockerfile)
+docker-compose build
+
+# Reconstruir e iniciar
+docker-compose up --build
+
+# Parar e remover containers
+docker-compose down
+
+# Parar, remover containers e volumes (⚠️ remove sessão do WhatsApp)
+docker-compose down -v
+
+# Ver logs em tempo real
+docker-compose logs -f
+
+# Executar comandos dentro do container
+docker-compose exec dev npm run build
+docker-compose exec prod npm run clean
+
+# Ver status dos containers
+docker-compose ps
+```
+
+#### Arquitetura Docker
+
+O projeto utiliza:
+
+- **Dockerfile**: Imagem base com Node.js 18, FFmpeg e dependências do Puppeteer
+- **docker-compose.yml**: Orquestração com dois serviços:
+  - `dev`: Modo desenvolvimento com hot-reload
+  - `prod`: Modo produção otimizado
+- **Volumes Docker**: 
+  - `whatsapp-session-data`: Persiste a sessão do WhatsApp entre reinicializações
+  - Em modo dev: código fonte montado para hot-reload
+
+#### Primeira Execução
+
+Na primeira vez que executar, você precisará:
+
+1. Iniciar o container (dev ou prod)
+2. Ver os logs para encontrar o QR Code
+3. Escanear o QR Code com seu WhatsApp
+4. A sessão será salva no volume Docker e persistirá entre reinicializações
+
+```bash
+# Exemplo: primeira execução em modo dev
+docker-compose up dev
+
+# Em outro terminal, ver os logs
+docker-compose logs -f dev
+```
+
+### 3. Conectar ao WhatsApp (Local ou Docker)
 
 1. Ao executar o bot, um QR Code será exibido no terminal
 2. Abra o WhatsApp no seu celular
@@ -73,103 +185,9 @@ src/
 
 ## 🔒 Segurança
 
-- As credenciais de autenticação são armazenadas localmente na pasta `.wwebjs_auth/`
+- As credenciais de autenticação são armazenadas localmente na pasta `whatsapp-session/`
 - Esta pasta está no `.gitignore` e não será commitada
+- No Docker, a sessão é persistida em um volume Docker separado
 
-## 🚀 Deploy em Produção
 
-### ⚠️ **Netlify NÃO é compatível**
-
-O Netlify Free Tier **não suporta** este tipo de aplicação porque:
-- ❌ Não permite processos de longa duração (timeout de 10s)
-- ❌ Não tem acesso a terminal interativo (necessário para QR code)
-- ❌ Não suporta Puppeteer/Chrome headless adequadamente
-- ❌ Não permite armazenamento persistente de sessão
-
-### ✅ **Plataformas Recomendadas (Free Tier)**
-
-#### **1. Railway (Recomendado) 🚂**
-
-**Vantagens:**
-- ✅ Free tier generoso ($5/mês de crédito)
-- ✅ Suporta processos longos
-- ✅ Terminal interativo para escanear QR code
-- ✅ Armazenamento persistente
-- ✅ Deploy automático via Git
-
-**Como fazer deploy:**
-
-1. Acesse [railway.app](https://railway.app) e crie uma conta
-2. Clique em "New Project" → "Deploy from GitHub repo"
-3. Selecione este repositório
-4. Railway detectará automaticamente o `railway.json`
-5. Após o deploy, acesse os logs para ver o QR code
-6. Escaneie o QR code no terminal/logs do Railway
-
-**Configuração necessária:**
-- O arquivo `railway.json` já está configurado
-- Railway instalará automaticamente FFmpeg via Nixpacks
-
----
-
-#### **2. Render 🎨**
-
-**Vantagens:**
-- ✅ Free tier disponível
-- ✅ Suporta processos longos
-- ✅ Terminal interativo
-- ✅ Deploy automático via Git
-
-**Como fazer deploy:**
-
-1. Acesse [render.com](https://render.com) e crie uma conta
-2. Clique em "New" → "Web Service"
-3. Conecte seu repositório GitHub
-4. Configure:
-   - **Build Command:** `npm install && npm run build:prod`
-   - **Start Command:** `npm run start:prod`
-   - **Plan:** Free
-5. Render detectará automaticamente o `render.yaml`
-6. Após o deploy, acesse os logs para ver o QR code
-
-**⚠️ Importante no Render:**
-- O serviço pode "dormir" após 15 minutos de inatividade (free tier)
-- Para manter ativo, você pode usar um serviço de ping (ex: UptimeRobot)
-
----
-
-#### **3. Fly.io 🪰**
-
-**Vantagens:**
-- ✅ Free tier disponível
-- ✅ Suporta processos longos
-- ✅ Terminal interativo
-- ✅ Muito rápido
-
-**Como fazer deploy:**
-
-1. Instale o CLI: `curl -L https://fly.io/install.sh | sh`
-2. Faça login: `fly auth login`
-3. Crie o app: `fly launch`
-4. Deploy: `fly deploy`
-
----
-
-### 📋 **Checklist de Deploy**
-
-- [ ] Repositório no GitHub/GitLab
-- [ ] Conta criada na plataforma escolhida
-- [ ] Variáveis de ambiente configuradas (se necessário)
-- [ ] QR code escaneado após primeiro deploy
-- [ ] Bot respondendo corretamente
-
-### 🔐 **Segurança em Produção**
-
-- ✅ A pasta `whatsapp-session/` já está no `.gitignore`
-- ✅ As credenciais são armazenadas apenas no servidor
-- ✅ Use variáveis de ambiente para configurações sensíveis
-
-## 📚 Próximos Passos
-
-O projeto está preparado para adicionar novas funcionalidades de forma modular e organizada.
 
